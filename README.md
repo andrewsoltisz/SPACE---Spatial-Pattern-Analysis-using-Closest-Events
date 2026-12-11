@@ -5,9 +5,12 @@
 **Isotropic Replacement** - Correct spatial anisotropy of images (different resolution in x/y/z) without altering signal sample size or morphology.  
 **Synthetic Image Generation** - Generate synthetic dual-channel masks whose spatial relatiosnhip can be tuned with a single input parameter.  
 
+## Tests:  
+Run `runtests("tests/test_SPACE.m")` from the repository root to check every tool in this repository.
+
 ## Requirements:  
 **Platform Compatability**: Windows, Mac OS, or Linux  
-**MATLAB Release**: R2019b or later  
+**MATLAB Release**: R2021b or later (SPACE.m alone runs on R2019b or later)  
 **MATLAB Toolboxes**: (1) [Image Processing Toolbox](https://www.mathworks.com/products/image.html?s_tid=FX_PR_info), (2) [Statistics and Machine Learning Toolbox](https://www.mathworks.com/products/statistics.html?s_tid=FX_PR_info)  
 
 ## Authorship:  

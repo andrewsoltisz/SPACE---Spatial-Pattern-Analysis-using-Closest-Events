@@ -383,7 +383,9 @@ function [fun_y_median, fun_y_lower, fun_y_upper] = median_fun(fun_y_mat, fun_x,
     % matrices below are transposed relative to the inputs: rows are
     % functions and columns are x-coordinates, so the weighting is
     % vectorized down each column.
-    [fun_y_sort_vals, fun_y_sort_idx] = sort(fun_y_mat', 1);
+    [fun_y_sort_vals, fun_y_sort_idx] = sort(fun_y_mat, 2);
+    fun_y_sort_vals = fun_y_sort_vals';
+    fun_y_sort_idx = fun_y_sort_idx';
     rowNum2LinearIdx = (0:(nX - 1)) * nFunctions;
     fun_y_sort_idx = fun_y_sort_idx + repmat(rowNum2LinearIdx, nFunctions, 1);
 

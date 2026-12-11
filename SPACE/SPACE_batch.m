@@ -31,7 +31,7 @@ function [Results_Batch] = SPACE_batch(SPACE_Results)
 % Spatial Pattern Analysis using Closest Events (SPACE)
 % Author: Andrew M. Soltisz
 % Email: andysoltisz@gmail.com
-% Last Updated: 03/27/2025
+% Last Updated: December 2026
 %
 % Copyright 2025, Andrew Michael Soltisz. All rights reserved.
 % This source code is licensed under the BSD-3-Clause License found in the
@@ -68,8 +68,14 @@ function [Results_Batch] = SPACE_batch(SPACE_Results)
 
     % Perform Batch Analysis  **************
 
+    % Identify failed analyses (NaN PDFs). cdf_global drops their
+    % functions, so their event counts must also be dropped from the
+    % weights passed to median_fun, otherwise weights are misaligned with
+    % the functions they are meant to weight.
+    isGoodRow = ~cellfun(@(x) all(isnan(x)), SPACE_Results.Observed_x);
+
     % check if batch analysis is possible 
-    batchAnalysisIsPossible = ~all(isnan(cell2mat(SPACE_Results.Observed_x)));
+    batchAnalysisIsPossible = any(isGoodRow);
 
     Results_Batch = table;
     Results_Batch.Sample_Size = nRows;
@@ -82,9 +88,9 @@ function [Results_Batch] = SPACE_batch(SPACE_Results)
         [Results_Batch.Delta_CDF_x{1}, Results_Batch.Delta_CDF_y_Matrix{1}] = delta_cdf_global(Results_Batch.Observed_CDF_y_Matrix{1}, Results_Batch.Random_CDF_y_Matrix{1}, Results_Batch.Global_x{1}); % global delta CDF
     
         % Calculate median functions and their quantile envelopes
-        [Results_Batch.Observed_CDF_y_Median{1}, Results_Batch.Observed_CDF_y_Lower{1}, Results_Batch.Observed_CDF_y_Upper{1}] = median_fun(Results_Batch.Observed_CDF_y_Matrix{1}, Results_Batch.Observed_CDF_x{1}, SPACE_Results.Observed_Event_Count); % dispersed observed CDF
-        [Results_Batch.Random_CDF_y_Median{1}, Results_Batch.Random_CDF_y_Lower{1}, Results_Batch.Random_CDF_y_Upper{1}] = median_fun(Results_Batch.Random_CDF_y_Matrix{1}, Results_Batch.Random_CDF_x{1}, SPACE_Results.Random_Event_Count); % dispersed random CDF
-        [Results_Batch.Delta_CDF_y_Median{1}, Results_Batch.Delta_CDF_y_Lower{1}, Results_Batch.Delta_CDF_y_Upper{1}] = median_fun(Results_Batch.Delta_CDF_y_Matrix{1}, Results_Batch.Delta_CDF_x{1}, SPACE_Results.Observed_Event_Count); % dispersed delta CDF
+        [Results_Batch.Observed_CDF_y_Median{1}, Results_Batch.Observed_CDF_y_Lower{1}, Results_Batch.Observed_CDF_y_Upper{1}] = median_fun(Results_Batch.Observed_CDF_y_Matrix{1}, Results_Batch.Observed_CDF_x{1}, SPACE_Results.Observed_Event_Count(isGoodRow)); % dispersed observed CDF
+        [Results_Batch.Random_CDF_y_Median{1}, Results_Batch.Random_CDF_y_Lower{1}, Results_Batch.Random_CDF_y_Upper{1}] = median_fun(Results_Batch.Random_CDF_y_Matrix{1}, Results_Batch.Random_CDF_x{1}, SPACE_Results.Random_Event_Count(isGoodRow)); % dispersed random CDF
+        [Results_Batch.Delta_CDF_y_Median{1}, Results_Batch.Delta_CDF_y_Lower{1}, Results_Batch.Delta_CDF_y_Upper{1}] = median_fun(Results_Batch.Delta_CDF_y_Matrix{1}, Results_Batch.Delta_CDF_x{1}, SPACE_Results.Observed_Event_Count(isGoodRow)); % dispersed delta CDF
     
         % Test point patterns for global CSR 
         Results_Batch.Sample_Event_Count{1} = SPACE_Results.Observed_Event_Count;

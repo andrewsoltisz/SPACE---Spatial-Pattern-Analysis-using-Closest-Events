@@ -22,13 +22,15 @@ Spatial Pattern Analysis using Closest Events (SPACE) is an image analysis frame
 ## Included Files:  
 SPACE.m - the main function for performing SPACE analysis.  
 SPACE_batch.m - function for performing batch analysis of SPACE results.  
+plot_SPACE.m - plot observed, random and delta CDFs from both perspectives of a single-image (SPACE) or batch (SPACE_batch) analysis.  
+plot_phase_diagram.m - plot the spatial association index phase diagram for one or more groups of images.  
 ttest2w.m - accessory function to compute the weighted version of a 2-sided Student's T-test. Recommended test for comparing spatial association indices across groups of images to account for differences in signal volume.  
 plot_error.m - accessory function to plot lines with shaded error region.  
-gen_overlay.m - function to combined masks into a single RGB image.  
+gen_overlay.m - function to combine two 2D masks into a single RGB image.  
 example_single.m - script with an example use of SPACE to analyze a single image.  
 example_batch.m - script with an example use of SPACE to analyze a batch of images.  
 example_compare_groups.m - script with an example use of SPACE to analyze and compare 3 different groups of images.  
-generate_example_data.m - script called by example scripts to generate data for demonstration of SPACE.  
+generate_example_data.m - function called by the example scripts to generate reproducible (seeded) synthetic data for demonstration of SPACE.  
 
 ## Abbreviations:  
 CDF – empirical cumulative distribution function  
@@ -57,7 +59,7 @@ ROI – region of interest
 **Failed analyses**: if either mask has no events within the ROI, or either mask fills the entire ROI, the analysis cannot be performed. Instead of throwing an error (which would halt a batch analysis), SPACE returns a row where Observed_Event_Count is the number of subject events within the ROI and every other field is NaN.
 
 ## Version history:  
-**2.1.0 (December 2026)** - Calling syntax and results for valid inputs are unchanged. Input validation moved to an arguments block (requires MATLAB R2019b or later) with clearer error messages; PIXELSIZE must now be positive and finite (negative values were previously accepted); sparse masks are rejected with an explanatory error; empty (0-by-0) masks are rejected; a numeric MASK_ROI is converted to logical instead of rejected; ALPHA of NaN is rejected. Output changes on degenerate inputs only: a mask that fills the entire ROI now returns a failed (NaN) result instead of a spatial association index of 0 with p = 1, and failed results now report Observed_Event_Count as the number of subject events in the ROI (previously the number of pixels shared by both masks) and Random_Event_Count as NaN (previously the landmark event count).  
+**2.1.0 (December 2026)** - SPACE_batch: fixed the global spatial association index, which, whenever the global CSR verdict was true, was read from the median delta function at the wrong distance (an index into the subset of deviating distances was used on the full function); the verdict itself was unaffected, but Global_Spatial_Association_Index values from 2.0.2 may differ when Global_CSR_Verdict is true. SPACE_batch: fixed a bug where, if any image in the batch had a failed analysis, the event-count weights used for the weighted median and quantile functions were misaligned with the functions they weight. Batches with no failed analyses are unaffected; batches containing failed analyses now give the same median, quantile and global results as the batch with the failed rows removed. SPACE: calling syntax and results for valid inputs are unchanged. Input validation moved to an arguments block (requires MATLAB R2019b or later) with clearer error messages; PIXELSIZE must now be positive and finite (negative values were previously accepted); sparse masks are rejected with an explanatory error; empty (0-by-0) masks are rejected; a numeric MASK_ROI is converted to logical instead of rejected; ALPHA of NaN is rejected. Output changes on degenerate inputs only: a mask that fills the entire ROI now returns a failed (NaN) result instead of a spatial association index of 0 with p = 1, and failed results now report Observed_Event_Count as the number of subject events in the ROI (previously the number of pixels shared by both masks) and Random_Event_Count as NaN (previously the landmark event count). Other: new plot_SPACE and plot_phase_diagram helpers; example scripts rewritten to use them, print their statistics, and run on first use (generate_example_data is now a function and seeds its random numbers, so example data differ from 2.0.2 but are identical on every run); argument validation and documentation for every function; Isotropic Replacement now supports 2D images and its example script runs again; a unit test suite (tests/test_SPACE.m). The repository as a whole requires MATLAB R2021b or later.  
 
 ## Table field definitions for SPACE batch analysis function output. Rows correspond to individual sets of SPACE analyses, columns correspond to diferent results from the batch analysis:  
 1. **Sample_Size** – number of images used to generate the SPACE results.  

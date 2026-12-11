@@ -1,47 +1,51 @@
-% Example script demonstrating how to use provided functions to generate
-% synthetic images with tuned spatial association between signals.
+% EXAMPLE Use gen_synthetic_masks to generate synthetic images of two
+% point patterns, X and Y, whose Y-to-X spatial proximity is tuned by a
+% single parameter, S, in [-1,1]: negative values disperse Y away from X,
+% 0 makes Y independent of X, and positive values aggregate Y around X.
 %
-% Spatial Pattern Analysis using Closest Events (SPACE)
+%
+% -------------------------------------------------------------------------
+% AUTHORSHIP:
+%
+% Title: Synthetic Image Generation
 % Author: Andrew M. Soltisz
-% Email: andysoltisz@gmail.com
+% Contact: andysoltisz@gmail.com
 % GitHub: https://github.com/andrewsoltisz/SPACE---Spatial-Pattern-Analysis-using-Closest-Events
 % Publication: https://doi.org/10.1093/mam/ozae022
-% Last Updated: 10/05/2023
+% Last Updated: December 2026
 %
-% Copyright (C) 2024, Andrew Michael Soltisz. All rights reserved.
+% Copyright 2026, Andrew Michael Soltisz. All rights reserved.
 % This source code is licensed under the BSD-3-Clause License found in the
 % LICENSE.txt file in the root directory of this source tree.
+%
+%
+% -------------------------------------------------------------------------
 
-%% Prepare environment
+%% Image parameters (change as needed)
 
-close all; 
-clear all; 
-clc;
+im_sz = [500, 500]; % pixels
+X_conc = 0.05;      % fraction of image pixels occupied by X, in [0,1]
+Y_conc = 0.05;      % number of Y-events as a fraction of image pixels, in [0,1]
+rng(0, "twister");  % reproducible images; remove for new images each run
 
-%% Define image parameters (change as needed)
+%% Same X-pattern, Y-patterns ranging from dispersed to aggregated
 
-im_sz = [1000, 1000]; % pixels
-X_conc = 0.1; % percent of total image, dynamic range [0,1]
-Y_conc = 0.1; % percent of total image, dynamic range [0,1]
-S = 0.8; % Y-->X Spatial proximity, dynamic range [-1,1]
+S_values = [-0.8, -0.4, 0, 0.4, 0.8];
+nImages = numel(S_values);
 
-%% Generate synthetic image
+[Y_im, X_im] = gen_synthetic_masks(im_sz, X_conc, Y_conc, S_values(1));
+Y_ims = cell(1, nImages);
+Y_ims{1} = Y_im;
+for iImage = 2:nImages
+    Y_ims{iImage} = gen_synthetic_masks(im_sz, X_conc, Y_conc, S_values(iImage), X_im);
+end
 
-[Y_im1, X_im] = gen_synthetic_masks(im_sz, X_conc, Y_conc, S);
-overlay_im1 = gen_overlay(X_im, Y_im1);
-imshow(overlay_im1); 
+%% View results (X red, Y green, overlap yellow)
 
-%% Generate new Y-image using old X-image
-
-Y_im2 = gen_synthetic_masks(im_sz, X_conc, Y_conc, S, X_im);
-overlay_im2 = gen_overlay(X_im, Y_im2);
-imshow(overlay_im2); 
-
-%% View results
-
-figure;
-subplot(1,2,1);
-imshow(overlay_im1); 
-subplot(1,2,2);
-imshow(overlay_im2); 
-
+fig = figure("Position", [100, 300, 1400, 320]);
+layout = tiledlayout(fig, 1, nImages, "TileSpacing", "compact", "Padding", "compact");
+title(layout, "Synthetic Images: Y-to-X Spatial Proximity S");
+for iImage = 1:nImages
+    imshow(gen_overlay(X_im, Y_ims{iImage}), "Parent", nexttile(layout));
+    title(sprintf("S = %.1f", S_values(iImage)));
+end

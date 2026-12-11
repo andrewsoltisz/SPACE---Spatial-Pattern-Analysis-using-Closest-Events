@@ -1,135 +1,83 @@
-% Example script illustrating how to use the isotropic_replacement.m
-% function to correct spatial anisotropy in images
+% EXAMPLE_SCRIPT Use isotropic_replacement to correct the spatial
+% anisotropy of a 3-dimensional (3D) image stack (coarser sampling along z
+% than along x and y), then analyze the corrected masks with SPACE.
 %
+% Requires the SPACE folder of this repository, which is added to the
+% MATLAB path below.
+%
+%
+% -------------------------------------------------------------------------
+% AUTHORSHIP:
+%
+% Title: Isotropic Replacement
 % Author: Andrew M. Soltisz
-% Email: andysoltisz@gmail.com
+% Contact: andysoltisz@gmail.com
 % GitHub: https://github.com/andrewsoltisz/SPACE---Spatial-Pattern-Analysis-using-Closest-Events
 % Publication: https://doi.org/10.1093/mam/ozae022
-% Last Updated: 10/05/2023
+% Last Updated: December 2026
 %
-% Copyright (C) 2024, Andrew Michael Soltisz. All rights reserved.
+% Copyright 2026, Andrew Michael Soltisz. All rights reserved.
 % This source code is licensed under the BSD-3-Clause License found in the
 % LICENSE.txt file in the root directory of this source tree.
+%
+%
+% -------------------------------------------------------------------------
 
-%% Prepare environment
+%% Set up paths
 
-close all;
-clear all;
-clc;
+thisFolder = fileparts(mfilename("fullpath"));
+addpath(fullfile(thisFolder, "..", "SPACE"));
 
-%% Import data
+%% Load example data
 
-% define calibration
-image_calibration_original = [0.024, 0.024, 0.15]; % microns per pixel (y,x,z) or (rows,cols,frames)
+% original pixel size in matrix dimension order (rows, columns, frames),
+% i.e. (y, x, z), in micrometers
+calibration_original = [0.024, 0.024, 0.15];
 
-% imort images
-mask_channel1_original = tiffreadVolume("example_image_channel1.tif");
-mask_channel2_original = tiffreadVolume("example_image_channel2.tif");
-im_sz_original = size(mask_channel1_original);
-ROI_mask_original = true(im_sz_original); % define region of interest (ROI) as entire image
+mask_channel1 = tiffreadVolume(fullfile(thisFolder, "example_image_channel1.tif"));
+mask_channel2 = tiffreadVolume(fullfile(thisFolder, "example_image_channel2.tif"));
+ROI_mask = true(size(mask_channel1)); % analyze the entire image
 
-% show original masks
-% combined masks to single RGB image
-combined_mask = zeros([im_sz_original,3],'uint8');
-combined_mask(:,:,:,1) = mask_channel1_original * 255; 
-combined_mask(:,:,:,2) = mask_channel2_original * 255;
+% show the original masks (channel 1 red, channel 2 green)
 figure;
-sliceViewer(combined_mask);
+sliceViewer(overlay3D(mask_channel1, mask_channel2));
 title("Original Anisotropic Masks");
 
-%% Correct spatial anisotropy (multiple images at once)
+%% Correct spatial anisotropy (both channels in one call)
 
-% package images into a cell array
-masks_original = {mask_channel1_original; mask_channel2_original};
-
-% correct 
-[masks_isotropic, ROI_mask_isotropic, image_calibration_new] = isotropic_replacement(masks_original, ROI_mask_original, image_calibration_original);
+[masks_isotropic, ROI_mask_isotropic, pixelSize_isotropic] = isotropic_replacement( ...
+    {mask_channel1; mask_channel2}, ROI_mask, calibration_original);
 mask_channel1_isotropic = masks_isotropic{1};
 mask_channel2_isotropic = masks_isotropic{2};
-im_sz_new = size(mask_channel1_isotropic);
 
-% show corrected masks
-% combined masks to single RGB image
-combined_mask = zeros([im_sz_new,3],'uint8');
-combined_mask(:,:,:,1) = mask_channel1_isotropic * 255; 
-combined_mask(:,:,:,2) = mask_channel2_isotropic * 255;
+fprintf("Image size: [%s] -> [%s] pixels; isotropic pixel size: %.4f micrometers\n", ...
+    num2str(size(mask_channel1)), num2str(size(mask_channel1_isotropic)), pixelSize_isotropic);
+
 figure;
-sliceViewer(combined_mask);
+sliceViewer(overlay3D(mask_channel1_isotropic, mask_channel2_isotropic));
 title("Corrected Isotropic Masks");
 
-%% Perform SPACE with corrected images
+%% Analyze the corrected masks with SPACE
 
-% !WARNING!: ROI mask must be used with SPACE if anisotropy is corrected to
-% specify which pixels in the corrected mask were part of the original
-% mask. Otherwise, additional pixels will be included in the analysis and
-% your sample size will be artificially increased.
+% WARNING: the resampled ROI mask MUST be passed to SPACE. It marks which
+% isotropic pixels correspond to pixels of the original image; without it,
+% the empty pixels added by resampling are counted as random locations and
+% the results are invalid.
+Results_1 = SPACE(mask_channel1_isotropic, mask_channel2_isotropic, ROI_mask_isotropic, pixelSize_isotropic);
+Results_2 = SPACE(mask_channel2_isotropic, mask_channel1_isotropic, ROI_mask_isotropic, pixelSize_isotropic);
 
-pixel_size_isotropic = image_calibration_new(1);
-Results = SPACE(mask_channel1_isotropic, mask_channel2_isotropic, ROI_mask_isotropic, pixel_size_isotropic);
+plot_SPACE(Results_1, Results_2, Names=["Ch1", "Ch2"], Title="Isotropic Image SPACE Results");
 
-%% Plot Results
 
-% create 1 figure with subplots for each plot
-figure;
-sgtitle("Single Image SPACE Results");
-channel1_color = 'r';
-channel2_color = 'g';
-xmax = max([Results.XY_Delta_CDF_x{1}(end), Results.XY_Delta_CDF_x{1}(end)]); % ensure common x-limit for all plots
 
-% X-->Y CDFs
-subplot(2,2,1);
-hold on
-p(1) = plot(Results.XY_Observed_x{1}, Results.XY_Observed_CDF_y{1}, channel1_color);
-p(2) = plot(Results.XY_Random_x{1}, Results.XY_Random_CDF_y{1}, channel1_color, 'linestyle', '--');
-legend(p,["Observed","Random"],'location','southeast');
-title("X\rightarrowY CDFs");
-xlabel("Distance from Y");
-xlim([0, xmax]);
-ylabel("P");
-ylim([0, 1])
-yticks(0:0.2:1);
-grid on;
-hold off;
+%% Local Functions
 
-% X-->Y CDFs
-subplot(2,2,2);
-hold on
-p(1) = plot(Results.YX_Observed_x{1}, Results.YX_Observed_CDF_y{1}, channel2_color);
-p(2) = plot(Results.YX_Random_x{1}, Results.YX_Random_CDF_y{1}, channel2_color, 'linestyle', '--');
-legend(p,["Observed","Random"],'location','southeast');
-title("Y\rightarrowX CDFs");
-xlabel("Distance from X");
-xlim([0, xmax]);
-ylabel("P");
-ylim([0, 1])
-yticks(0:0.2:1);
-grid on;
-hold off;
+function [rgb] = overlay3D(mask1, mask2)
+% Combine two 3D masks into an M-by-N-by-P-by-3 uint8 RGB volume for
+% sliceViewer, with MASK1 in red and MASK2 in green.
 
-% X-->Y CDFs
-subplot(2,2,3);
-hold on
-plot([0,xmax], [0,0], 'k'); % plot y=0 to highlight x-axis
-plot(Results.XY_Delta_CDF_x{1}, Results.XY_Delta_CDF_y{1}, channel1_color);
-title("X\rightarrowY \DeltaCDF");
-xlabel("Distance from Y");
-xlim([0, xmax]);
-ylabel("\DeltaP");
-ylim([-1, 1])
-yticks(-1:0.25:1);
-grid on;
-hold off;
+    rgb = zeros([size(mask1), 3], "uint8");
+    rgb(:, :, :, 1) = uint8(mask1) * 255;
+    rgb(:, :, :, 2) = uint8(mask2) * 255;
 
-% X-->Y CDFs
-subplot(2,2,4);
-hold on
-plot([0,xmax], [0,0], 'k'); % plot y=0 to highlight x-axis
-plot(Results.YX_Delta_CDF_x{1}, Results.YX_Delta_CDF_y{1}, channel2_color);
-title("Y\rightarrowX \DeltaCDF");
-xlabel("Distance from X");
-xlim([0, xmax]);
-ylabel("\DeltaP");
-ylim([-1, 1])
-yticks(-1:0.25:1);
-grid on;
-hold off;
+end

@@ -54,6 +54,11 @@ ROI – region of interest
 12. **Spatial_Association_pValue** – p-value from a 2-sided KS test comparing the observed and random distributions. The null hypothesis states that these distributions are identical and therefor signals from the first mask are CSR relative to signals from the second mask.
 13. **Spatial_Association_Verdict** - logical scalar indicating whether the null hypothesis from the KS test was rejected. A value of 'true' indicates there is sufficient evidence to reject the null hypothesis and a value of 'false' indicates there is not sufficient evidence to reject the null hypothesis.
  
+**Failed analyses**: if either mask has no events within the ROI, or either mask fills the entire ROI, the analysis cannot be performed. Instead of throwing an error (which would halt a batch analysis), SPACE returns a row where Observed_Event_Count is the number of subject events within the ROI and every other field is NaN.
+
+## Version history:  
+**2.1.0 (December 2026)** - Calling syntax and results for valid inputs are unchanged. Input validation moved to an arguments block (requires MATLAB R2019b or later) with clearer error messages; PIXELSIZE must now be positive and finite (negative values were previously accepted); sparse masks are rejected with an explanatory error; empty (0-by-0) masks are rejected; a numeric MASK_ROI is converted to logical instead of rejected; ALPHA of NaN is rejected. Output changes on degenerate inputs only: a mask that fills the entire ROI now returns a failed (NaN) result instead of a spatial association index of 0 with p = 1, and failed results now report Observed_Event_Count as the number of subject events in the ROI (previously the number of pixels shared by both masks) and Random_Event_Count as NaN (previously the landmark event count).  
+
 ## Table field definitions for SPACE batch analysis function output. Rows correspond to individual sets of SPACE analyses, columns correspond to diferent results from the batch analysis:  
 1. **Sample_Size** – number of images used to generate the SPACE results.  
 2. **Global_x** – x-coordinates shared by all functions and used to create their global y-coordinates.  

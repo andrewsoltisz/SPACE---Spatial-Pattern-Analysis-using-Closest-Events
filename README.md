@@ -7,6 +7,7 @@
 
 ## Requirements:  
 **Platform Compatability**: Windows, Mac OS, or Linux  
+**MATLAB Release**: R2019b or later  
 **MATLAB Toolboxes**: (1) [Image Processing Toolbox](https://www.mathworks.com/products/image.html?s_tid=FX_PR_info), (2) [Statistics and Machine Learning Toolbox](https://www.mathworks.com/products/statistics.html?s_tid=FX_PR_info)  
 
 ## Authorship:  
